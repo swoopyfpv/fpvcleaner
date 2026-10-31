@@ -124,3 +124,29 @@ Null test on your own footage: process with Mix 0 % to FFV1. The result must be 
 - One-frame or short damage repairs best. Breakup lasting longer than the temporal radius cannot be reconstructed from neighbours.
 - Scene cuts and the first/last frames have references on one side only and are repaired more conservatively.
 - Frame-rate normalisation of VFR files can duplicate/drop single frames to keep sync (as NLEs do).
+
+## Credits
+
+High-quality mode includes two third-party models (code and weights, MIT licensed; full licence texts in [models/LICENSES.md](models/LICENSES.md)):
+
+- **RIFE**: Zhewei Huang, Tianyuan Zhang, Wen Heng, Boxin Shi, Shuchang Zhou. *Real-Time Intermediate Flow Estimation for Video Frame Interpolation.* ECCV 2022. [github.com/hzwer/ECCV2022-RIFE](https://github.com/hzwer/ECCV2022-RIFE). Model files packaged by HolyWu in [vs-rife](https://github.com/HolyWu/vs-rife).
+- **FastDVDnet**: Matias Tassano, Julie Delon, Thomas Veit. *FastDVDnet: Towards Real-Time Deep Video Denoising Without Flow Estimation.* CVPR 2020. [github.com/m-tassano/fastdvdnet](https://github.com/m-tassano/fastdvdnet)
+
+Built on [FFmpeg](https://ffmpeg.org), [OpenCV](https://opencv.org) (incl. DIS optical flow), [NumPy](https://numpy.org), [FastAPI](https://fastapi.tiangolo.com) and, optionally, [PyTorch](https://pytorch.org). These are installed separately and not included in this repository.
+
+The intermediate-flow approximation in the Standard rebuild follows the idea from *Super SloMo* (Jiang et al., CVPR 2018); no code was taken from it.
+
+```bibtex
+@inproceedings{huang2022rife,
+  title={Real-Time Intermediate Flow Estimation for Video Frame Interpolation},
+  author={Huang, Zhewei and Zhang, Tianyuan and Heng, Wen and Shi, Boxin and Zhou, Shuchang},
+  booktitle={Proceedings of the European Conference on Computer Vision (ECCV)},
+  year={2022}
+}
+@inproceedings{tassano2020fastdvdnet,
+  title={FastDVDnet: Towards Real-Time Deep Video Denoising Without Flow Estimation},
+  author={Tassano, Matias and Delon, Julie and Veit, Thomas},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year={2020}
+}
+```
