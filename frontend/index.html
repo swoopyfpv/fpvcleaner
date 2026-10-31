@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FPV Cleaner</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">LOCAL VIDEO TOOL</div>
+        <h1>FPV Cleaner <span>V4.5</span></h1>
+      </div>
+      <div class="status" id="status"><span class="dot"></span> processing stays on this computer</div>
+    </header>
+
+    <section id="opener" class="opener">
+      <div id="drop" class="drop">
+        <input id="file" type="file" accept="video/*,.mov,.mp4,.mkv,.avi,.ts" hidden />
+        <div class="drop-title" id="dropTitle">Drop DVR footage here</div>
+        <div class="muted" id="dropSub">or click to choose a file (it gets copied into the app's work folder)</div>
+      </div>
+      <form id="pathForm" class="path-form">
+        <input id="pathInput" type="text" placeholder="…or paste a file path, e.g. ~/Movies/DVR/flight_042.mp4" autocomplete="off" spellcheck="false" />
+        <button class="button" type="submit">Open</button>
+      </form>
+      <div class="hint muted">Opening by path avoids copying large files and saves the result next to the original. In Finder: right-click the file, hold ⌥ and choose “Copy … as Pathname”.</div>
+    </section>
+
+    <section id="workspace" class="workspace hidden">
+      <div class="viewer card">
+        <div class="viewer-head">
+          <div class="file-meta">
+            <strong id="filename">video.mp4</strong>
+            <div id="meta" class="badges"></div>
+          </div>
+          <div class="head-actions">
+            <span id="scanStatus" class="scan-status muted"></span>
+            <button id="prevBad" class="button ghost small" title="Previous damaged frame">◀ damage</button>
+            <button id="nextBad" class="button ghost small" title="Next damaged frame">damage ▶</button>
+            <button id="close" class="button ghost" title="Close file">✕</button>
+          </div>
+        </div>
+
+        <div class="compare" id="compare">
+          <img id="before" alt="original" />
+          <img id="after" alt="repaired" />
+          <div class="divider" id="divider"></div>
+          <div class="label left">ORIGINAL</div><div class="label right" id="rightLabel">REPAIRED</div>
+          <div class="busy hidden" id="busy"><span></span></div>
+        </div>
+
+        <div class="scrub-row">
+          <button id="prevFrame" class="button small" title="Previous frame (←)">◀</button>
+          <input id="scrub" class="range" type="range" min="0" max="1" step="0.001" value="0" />
+          <button id="nextFrame" class="button small" title="Next frame (→)">▶</button>
+          <span id="timecode" class="timecode">0:00.000</span>
+        </div>
+        <div id="timeline" class="timeline hidden" title="Frame damage across the clip. Click to jump."></div>
+
+        <div class="viewer-tools">
+          <label>View
+            <select id="debugView">
+              <option value="repaired">Repaired</option>
+              <option value="overlay">Repair mask overlay</option>
+              <option value="diff">Difference</option>
+              <option value="estimate" class="analog-only">Rebuilt from neighbours</option>
+              <option value="confidence">Consensus confidence</option>
+              <option value="osd">OSD / static layer</option>
+            </select>
+          </label>
+          <label class="check-inline"><input id="autoPreview" type="checkbox" checked /> Live preview</label>
+          <button id="preview" class="button">Update preview</button>
+        </div>
+        <div id="previewInfo" class="muted small-text"></div>
+      </div>
+
+      <aside class="card controls">
+        <h2>Mode <button id="reset" class="link">reset</button></h2>
+        <div class="segmented" id="modeSwitch">
+          <button data-mode="analog">Analog</button>
+          <button data-mode="digital">Digital</button>
+        </div>
+        <p class="mode-hint muted" id="modeHint"></p>
+
+        <div id="analogControls">
+          <label>Quality
+            <select id="aQuality">
+              <option value="standard">Standard (fast)</option>
+              <option value="high">High (AI models, slower)</option>
+            </select>
+            <small id="hqHint">High uses RIFE to rebuild frames and FastDVDnet against grain.</small>
+          </label>
+          <div class="checks">
+            <label><input id="aReplace" type="checkbox" checked /> Fix washouts and signal loss
+              <small>Washed-out frames are corrected in place. Only frames whose picture is gone are rebuilt from neighbours.</small></label>
+            <label><input id="aRepair" type="checkbox" checked /> Repair lines and bands
+              <small>Colour lines, sparkle rows, washed-out bands at the bottom or top.</small></label>
+            <label><input id="aOsd" type="checkbox" checked /> Protect OSD</label>
+          </div>
+          <label>Damage sensitivity <output id="aSensOut"></output>
+            <input id="aSens" class="range" type="range" min="0" max="100" value="50" />
+          </label>
+          <label>Grain reduction <output id="aDenoiseOut"></output>
+            <input id="aDenoise" class="range" type="range" min="0" max="100" value="40" />
+          </label>
+          <label>Colour noise <output id="aChromaOut"></output>
+            <input id="aChroma" class="range" type="range" min="0" max="100" value="30" />
+          </label>
+          <label>Colour/brightness flicker <output id="aFlickerOut"></output>
+            <input id="aFlicker" class="range" type="range" min="0" max="100" value="80" />
+            <small>Corrects short hue shifts (e.g. trees turning green or pink), colour bands and brightness pumping. Keeps full detail.</small>
+          </label>
+          <label>Interference stripes <output id="aStripesOut"></output>
+            <input id="aStripes" class="range" type="range" min="0" max="100" value="80" />
+            <small id="stripesHint">Removes the diagonal moiré lines of analog video.</small>
+          </label>
+          <label>Search range <output id="aGapOut"></output>
+            <input id="aGap" class="range" type="range" min="2" max="12" value="6" />
+            <small>How far to look for good frames around a broken one.</small>
+          </label>
+          <label>Optical flow
+            <select id="aFlow">
+              <option value="fast">Fast</option>
+              <option value="balanced" selected>Balanced</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="digitalControls" class="hidden">
+        <label>Sensitivity <output id="sensitivityOut"></output>
+          <input id="sensitivity" class="range" type="range" min="0" max="100" value="60" />
+          <small>Higher catches fainter colour errors.</small>
+        </label>
+        <label>Mix <output id="mixOut"></output>
+          <input id="mix" class="range" type="range" min="0" max="100" value="100" />
+          <small>How much of the reconstruction replaces detected damage.</small>
+        </label>
+        <label>Temporal radius <output id="radiusOut"></output>
+          <input id="radius" class="range" type="range" min="1" max="4" value="2" />
+        </label>
+        <label>Alignment tolerance <output id="alignOut"></output>
+          <input id="align" class="range" type="range" min="0" max="100" value="50" />
+          <small>Lower is safer around fast objects, higher repairs more.</small>
+        </label>
+        <label>Optical flow
+          <select id="flowQuality">
+            <option value="fast">Fast</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="high">High</option>
+            <option value="full">Full resolution</option>
+          </select>
+        </label>
+
+        <div class="checks">
+          <label><input id="chroma" type="checkbox" checked /> Chroma repair</label>
+          <label><input id="luma" type="checkbox" /> Luma breakup mode
+            <small>Also repairs grey/pink blocks with broken brightness. Can occasionally repaint fast, flat-coloured objects. Check the overlay.</small></label>
+          <label><input id="osd" type="checkbox" checked /> Protect OSD</label>
+        </div>
+
+        </div>
+
+        <h2>Output</h2>
+        <label>Codec
+          <select id="codec">
+            <option value="prores" selected>ProRes 422 HQ (.mov)</option>
+            <option value="h265">H.265 10-bit (.mp4)</option>
+            <option value="h264">H.264 8-bit (.mp4)</option>
+            <option value="ffv1">FFV1 lossless (.mkv)</option>
+          </select>
+        </label>
+        <label class="check-inline" id="nextToSourceRow"><input id="nextToSource" type="checkbox" checked /> Save next to the original</label>
+
+        <button id="process" class="button primary">Process video</button>
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div class="progress"><div id="progress"></div></div>
+          <div class="progress-row"><span id="progressText" class="muted">Queued</span><button id="cancel" class="link">cancel</button></div>
+        </div>
+        <div id="resultBox" class="result hidden"></div>
+        <div class="result-actions">
+          <a id="download" class="button download hidden">Download</a>
+          <button id="reveal" class="button download hidden">Show in Finder</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

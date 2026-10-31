@@ -1,0 +1,2 @@
+# Optional: High-quality mode (RIFE + FastDVDnet). On Apple Silicon this uses the GPU via Metal.
+torch

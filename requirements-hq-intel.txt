@@ -1,0 +1,5 @@
+# High-quality mode on Intel Macs: the last PyTorch with Intel-Mac builds, and the
+# NumPy/OpenCV versions it works with.
+torch==2.2.2
+numpy>=1.26,<2
+opencv-python-headless>=4.10,<4.11
